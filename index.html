@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>JoLearn 🎓</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+    <!-- Cairo (Arabic) + Fredoka One (English/Numbers) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Fredoka+One&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <div id="app">
+        <!-- Loading splash -->
+        <div class="screen menu-screen" style="justify-content:center;gap:24px;">
+            <div style="font-size:5rem;font-family:'Segoe UI Emoji','Apple Color Emoji',sans-serif;animation:bounce 1.2s infinite ease-in-out">🎓</div>
+            <div style="font-family:'Fredoka One',cursive;font-size:2.8rem;background:linear-gradient(135deg,#FF6B6B,#FFD93D,#6BCB77,#A29BFE);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">JoLearn</div>
+            <div style="font-family:'Fredoka One',cursive;color:#aaa;font-size:1rem;">Loading…</div>
+        </div>
+    </div>
+
+    <!-- Game scripts — order matters -->
+    <script src="js/data.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/section-read.js"></script>
+    <script src="js/section-circle.js"></script>
+    <script src="js/section-match.js"></script>
+    <script src="js/sections.js"></script>
+    <script src="sw.js"></script>
+    <script>
+        // Boot
+        window.addEventListener('DOMContentLoaded', () => {
+            // Short splash delay for fonts to load
+            setTimeout(() => Game.showMenu(), 800);
+        });
+
+        // Prevent double-tap zoom on iOS
+        let lastTap = 0;
+        document.addEventListener('touchend', e => {
+            const now = Date.now();
+            if (now - lastTap < 300) e.preventDefault();
+            lastTap = now;
+        }, { passive: false });
+
+        // Prevent context menu on long press
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((registration) => {
+                        console.log('Service Worker registered:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.warn('Service Worker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
