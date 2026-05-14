@@ -1,68 +1,488 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>JoLearn 🎓</title>
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
 
-    <!-- Cairo (Arabic) + Fredoka One (English/Numbers) -->
+    <!-- ── PWA ────────────────────────────────────────────── -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#FF6B6B" />
+
+    <!-- iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="JoLearn" />
+    <link rel="apple-touch-icon" href="icons/icon-152x152.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png" />
+
+    <!-- Android / Windows -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="JoLearn" />
+    <meta name="msapplication-TileImage" content="icons/icon-144x144.png" />
+    <meta name="msapplication-TileColor" content="#FF6B6B" />
+
+    <title>JoLearn 🎓</title>
+    <link rel="icon" type="image/x-icon" href="./favicon.ico">
+
+
+    <!-- ── Fonts ──────────────────────────────────────────── -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Fredoka+One&display=swap" rel="stylesheet" />
-
     <link rel="stylesheet" href="css/style.css" />
-</head>
-<body>
-    <div id="app">
-        <!-- Loading splash -->
-        <div class="screen menu-screen" style="justify-content:center;gap:24px;">
-            <div style="font-size:5rem;font-family:'Segoe UI Emoji','Apple Color Emoji',sans-serif;animation:bounce 1.2s infinite ease-in-out">🎓</div>
-            <div style="font-family:'Fredoka One',cursive;font-size:2.8rem;background:linear-gradient(135deg,#FF6B6B,#FFD93D,#6BCB77,#A29BFE);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">JoLearn</div>
-            <div style="font-family:'Fredoka One',cursive;color:#aaa;font-size:1rem;">Loading…</div>
-        </div>
-    </div>
 
-    <!-- Game scripts — order matters -->
-    <script src="js/data.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/game.js"></script>
-    <script src="js/section-read.js"></script>
-    <script src="js/section-circle.js"></script>
-    <script src="js/section-match.js"></script>
-    <script src="js/sections.js"></script>
-    <script src="sw.js"></script>
-    <script>
-        // Boot
-        window.addEventListener('DOMContentLoaded', () => {
-            // Short splash delay for fonts to load
-            setTimeout(() => Game.showMenu(), 800);
-        });
+    <style>
+        /* ── PWA overlay elements ──────────────────────────── */
 
-        // Prevent double-tap zoom on iOS
-        let lastTap = 0;
-        document.addEventListener('touchend', e => {
-            const now = Date.now();
-            if (now - lastTap < 300) e.preventDefault();
-            lastTap = now;
-        }, { passive: false });
-
-        // Prevent context menu on long press
-        document.addEventListener('contextmenu', e => e.preventDefault());
-
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .then((registration) => {
-                        console.log('Service Worker registered:', registration.scope);
-                    })
-                    .catch((error) => {
-                        console.warn('Service Worker registration failed:', error);
-                    });
-            });
+        #offline-banner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10000;
+            background: var(--accent);
+            color: #fff;
+            font-family: 'Fredoka One',cursive;
+            font-size: .95rem;
+            text-align: center;
+            padding: 10px 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.25);
         }
-    </script>
+
+            #offline-banner.show {
+                display: block;
+                animation: slideDown .35s ease;
+            }
+
+        #update-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10000;
+            background: #1E1E32;
+            color: #F0F0FF;
+            font-family: 'Fredoka One',cursive;
+            font-size: .92rem;
+            padding: 12px 18px;
+            border-radius: 50px;
+            box-shadow: 0 6px 20px rgba(0,0,0,.35);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+
+            #update-toast.show {
+                display: flex;
+                animation: toastPop .4s cubic-bezier(.175,.885,.32,1.275);
+            }
+
+            #update-toast button {
+                background: var(--accent);
+                border: none;
+                border-radius: 50px;
+                color: #fff;
+                font-family: 'Fredoka One',cursive;
+                font-size: .88rem;
+                padding: 5px 14px;
+                cursor: pointer;
+            }
+
+        #install-banner {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 9999;
+            background: var(--surface);
+            border-radius: 24px 24px 0 0;
+            box-shadow: 0 -6px 32px rgba(0,0,0,.2);
+            padding: 20px 22px 36px;
+            font-family: 'Fredoka One',cursive;
+            border-top: 2px solid var(--border);
+        }
+
+            #install-banner.show {
+                display: block;
+                animation: slideUp .4s cubic-bezier(.175,.885,.32,1.275);
+            }
+
+        .ib-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+            .ib-row img {
+                width: 52px;
+                height: 52px;
+                border-radius: 14px;
+            }
+
+        .ib-text h3 {
+            font-size: 1.15rem;
+            color: var(--text);
+            margin: 0;
+        }
+
+        .ib-text p {
+            font-size: .82rem;
+            color: var(--muted);
+            font-family: sans-serif;
+            margin: 4px 0 0;
+        }
+
+        .ib-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+            .ib-btns button {
+                flex: 1;
+                padding: 12px;
+                border-radius: 50px;
+                border: none;
+                font-family: 'Fredoka One',cursive;
+                font-size: 1rem;
+                cursor: pointer;
+            }
+
+        #btn-install-yes {
+            background: linear-gradient(135deg,#FF6B6B,#FFD93D);
+            color: #fff;
+        }
+
+        #btn-install-no {
+            background: var(--surface2);
+            color: var(--muted);
+            border: 2px solid var(--border);
+        }
+
+        #ios-install {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 16px;
+            right: 16px;
+            z-index: 9999;
+            background: #1E1E32;
+            color: #F0F0FF;
+            border-radius: 18px;
+            padding: 16px 18px;
+            font-family: 'Fredoka One',cursive;
+            font-size: .92rem;
+            line-height: 1.6;
+            box-shadow: 0 6px 28px rgba(0,0,0,.4);
+        }
+
+            #ios-install.show {
+                display: block;
+                animation: toastPop .4s ease;
+            }
+
+        #ios-install-close {
+            float: right;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 1.3rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes toastPop {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) scale(.82);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) scale(1);
+            }
+        }
+
+        /* Splash screen */
+        #splash {
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            background: linear-gradient(160deg,#FFF6E0,#E8F5FF,#F3E8FF);
+            transition: opacity .4s ease;
+        }
+
+        [data-theme="dark"] #splash {
+            background: linear-gradient(160deg,#0F0F1A,#1A1A2E,#16102A);
+        }
+
+        #splash.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-logo {
+            font-size: 5rem;
+            font-family: 'Segoe UI Emoji','Apple Color Emoji',sans-serif;
+            animation: bounce 1.2s infinite ease-in-out;
+        }
+
+        .splash-title {
+            font-family: 'Fredoka One',cursive;
+            font-size: 2.8rem;
+            background: linear-gradient(135deg,#FF6B6B,#FFD93D,#6BCB77,#A29BFE);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .splash-sub {
+            font-family: 'Fredoka One',cursive;
+            color: #aaa;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+  <!-- ── Splash ──────────────────────────────────────────── -->
+  <div id="splash">
+    <div class="splash-logo">🎓</div>
+    <div class="splash-title">JoLearn</div>
+    <div class="splash-sub" id="splash-sub">Loading…</div>
+  </div>
+
+  <!-- ── Offline banner ─────────────────────────────────── -->
+  <div id="offline-banner"></div>
+
+  <!-- ── Update toast ───────────────────────────────────── -->
+  <div id="update-toast">
+    <span id="update-text"></span>
+    <button id="update-btn" onclick="PWA.applyUpdate()"></button>
+  </div>
+
+  <!-- ── Install bottom sheet ───────────────────────────── -->
+  <div id="install-banner">
+    <div class="ib-row">
+      <img src="icons/icon-192x192.png" alt="JoLearn" />
+      <div class="ib-text">
+        <h3 id="ib-title"></h3>
+        <p  id="ib-desc"></p>
+      </div>
+    </div>
+    <div class="ib-btns">
+      <button id="btn-install-yes" onclick="PWA.installApp()"></button>
+      <button id="btn-install-no"  onclick="PWA.dismissInstall()"></button>
+    </div>
+  </div>
+
+  <!-- ── iOS hint ────────────────────────────────────────── -->
+  <div id="ios-install">
+    <button id="ios-install-close" onclick="PWA.dismissIos()">✕</button>
+    <span id="ios-hint-text"></span>
+  </div>
+
+  <!-- ── App root ────────────────────────────────────────── -->
+  <div id="app"></div>
+
+  <!-- ── Scripts: i18n + theme FIRST ────────────────────── -->
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+
+  <!-- ── Game scripts ────────────────────────────────────── -->
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/section-read.js"></script>
+  <script src="js/section-circle.js"></script>
+  <script src="js/section-match.js"></script>
+  <script src="js/sections.js"></script>
+
+  <!-- ── PWA controller ─────────────────────────────────── -->
+  <script>
+  // ── Populate i18n strings in static PWA banners ────────
+  function updatePWAStrings() {
+    const t = k => I18n.t(k);
+    document.getElementById('update-text').textContent = t('updateReady');
+    document.getElementById('update-btn').textContent  = t('reload');
+    document.getElementById('ib-title').textContent    = t('installTitle');
+    document.getElementById('ib-desc').textContent     = t('installDesc');
+    document.getElementById('btn-install-yes').textContent = t('installYes');
+    document.getElementById('btn-install-no').textContent  = t('installNo');
+    document.getElementById('ios-hint-text').innerHTML  = t('iosHint');
+    document.getElementById('splash-sub').textContent   = t('loading');
+  }
+
+  const PWA = (() => {
+    let deferredPrompt   = null;
+    let updateWorker     = null;
+    let installDismissed = false;
+
+    function registerSW() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('./sw.js', { scope:'./' })
+        .then(reg => {
+          if (reg.waiting) showUpdateToast(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller)
+                showUpdateToast(nw);
+            });
+          });
+          setInterval(() => reg.update(), 60_000);
+        })
+        .catch(e => console.warn('[PWA] SW error:', e));
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (updateWorker) window.location.reload();
+      });
+    }
+
+    function watchNetwork() {
+      const banner = document.getElementById('offline-banner');
+      const setOffline = () => {
+        banner.textContent = I18n.t('offline');
+        banner.classList.add('show');
+      };
+      const setOnline = () => {
+        banner.textContent = I18n.t('backOnline');
+        setTimeout(() => banner.classList.remove('show'), 2500);
+      };
+      if (!navigator.onLine) setOffline();
+      window.addEventListener('offline', setOffline);
+      window.addEventListener('online',  setOnline);
+    }
+
+    function watchInstallPrompt() {
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!installDismissed && !isStandalone())
+          setTimeout(() => document.getElementById('install-banner').classList.add('show'), 5000);
+      });
+      window.addEventListener('appinstalled', () => {
+        document.getElementById('install-banner').classList.remove('show');
+        deferredPrompt = null;
+      });
+    }
+
+    function maybeShowIosHint() {
+      const isIos    = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      if (isIos && isSafari && !isStandalone() && !sessionStorage.getItem('jolearn-ios')) {
+        setTimeout(() => document.getElementById('ios-install').classList.add('show'), 6000);
+        sessionStorage.setItem('jolearn-ios', '1');
+      }
+    }
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches
+          || window.navigator.standalone === true;
+    }
+
+    function showUpdateToast(worker) {
+      updateWorker = worker;
+      document.getElementById('update-toast').classList.add('show');
+    }
+
+    async function installApp() {
+      if (!deferredPrompt) return;
+      document.getElementById('install-banner').classList.remove('show');
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    }
+
+    function dismissInstall() {
+      installDismissed = true;
+      document.getElementById('install-banner').classList.remove('show');
+    }
+
+    function dismissIos() {
+      document.getElementById('ios-install').classList.remove('show');
+    }
+
+    function applyUpdate() {
+      document.getElementById('update-toast').classList.remove('show');
+      if (updateWorker) updateWorker.postMessage({ type:'SKIP_WAITING' });
+    }
+
+    function handleDeepLink() {
+      const subject = new URLSearchParams(window.location.search).get('subject');
+      if (subject && ['english','arabic','math'].includes(subject)) {
+        const poll = setInterval(() => {
+          if (typeof Game !== 'undefined') { clearInterval(poll); Game.selectSubject(subject); }
+        }, 50);
+      }
+    }
+
+    function init() {
+      registerSW();
+      watchNetwork();
+      watchInstallPrompt();
+      maybeShowIosHint();
+    }
+
+    return { init, installApp, dismissInstall, dismissIos, applyUpdate, handleDeepLink };
+  })();
+
+  // ── Boot ──────────────────────────────────────────────
+  window.addEventListener('DOMContentLoaded', () => {
+    updatePWAStrings();
+    PWA.init();
+
+    setTimeout(() => {
+      // Hide splash
+      const splash = document.getElementById('splash');
+      splash.classList.add('hide');
+      setTimeout(() => splash.remove(), 450);
+
+      Game.showMenu();
+      PWA.handleDeepLink();
+    }, 900);
+  });
+
+  // ── Touch guards ──────────────────────────────────────
+  let lastTap = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTap < 300) e.preventDefault();
+    lastTap = now;
+  }, { passive:false });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  </script>
 </body>
 </html>

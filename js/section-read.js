@@ -1,5 +1,5 @@
 // ============================================================
-//  JoLearn — READ Section
+//  JoLearn — READ Section  (i18n)
 // ============================================================
 
 const ReadSection = (() => {
@@ -16,13 +16,12 @@ const ReadSection = (() => {
     }
     if (s === 'arabic') {
       return GameData.arabicLetters.map(letter => {
-        const name = GameData.arabicLettersMap[letter];
-        const word = GameData.arabicLetterWordDatabase[letter[0]] || '';
+        const name  = GameData.arabicLettersMap[letter];
+        const word  = GameData.arabicLetterWordDatabase[letter] || '';
         const emoji = GameData.arabicWordEmoji[word] || '📦';
         return { key: letter, word, emoji, playAudio: () => AudioManager.playArabicLetter(name) };
       });
     }
-    // math
     return GameData.numbers.map(n => ({
       key: String(n),
       word: GameData.numberWords[n],
@@ -36,26 +35,29 @@ const ReadSection = (() => {
     const item  = items[idx];
     const total = items.length;
     const isAr  = Game.subject === 'arabic';
-    const isMath= Game.subject === 'math';
+    const isMath = Game.subject === 'math';
+    const backDir = I18n.isRTL() ? '▶' : '◀';
+    const fwdDir  = I18n.isRTL() ? '◀' : '▶';
 
     Game.render(`
       <div class="screen read-screen">
+        ${Game.toolbar(`Game.selectSubject('${Game.subject}')`)}
+
         <div class="top-bar animate-in">
-          <button class="back-btn" onclick="Game.selectSubject('${Game.subject}')">← Back</button>
           <div class="progress-pill">${idx+1} / ${total}</div>
         </div>
 
-        <div class="read-card animate-in" onclick="playItemAudio()">
+        <div class="read-card animate-in" onclick="readPlayAudio()">
           <div class="read-letter ${isAr?'arabic-font':''} ${isMath?'math-font':''}">${item.key}</div>
           <div class="read-emoji">${item.emoji}</div>
           <div class="read-word ${isAr?'arabic-font':''}">${item.word}</div>
-          <div class="read-tap-hint">👆 Tap to hear!</div>
+          <div class="read-tap-hint">${I18n.t('tapToHear')}</div>
         </div>
 
         <div class="read-nav animate-in">
-          <button class="nav-btn" onclick="go(${idx-1})" ${idx===0?'disabled':''}>◀</button>
-          <button class="nav-btn nav-sound" onclick="playItemAudio()">🔊</button>
-          <button class="nav-btn" onclick="go(${idx+1})" ${idx===total-1?'disabled':''}>▶</button>
+          <button class="nav-btn" onclick="readGo(${idx-1})" ${idx===0?'disabled':''}>${backDir}</button>
+          <button class="nav-btn nav-sound" onclick="readPlayAudio()">🔊</button>
+          <button class="nav-btn" onclick="readGo(${idx+1})" ${idx===total-1?'disabled':''}>${fwdDir}</button>
         </div>
 
         <div class="dot-row animate-in">
@@ -64,23 +66,20 @@ const ReadSection = (() => {
       </div>
     `);
 
-    // auto-play on arrive
     setTimeout(() => item.playAudio(), 300);
   }
 
-  function go(idx) {
+  window.readPlayAudio = () => {
+    AudioManager.click();
+    Game.items[Game.index].playAudio();
+  };
+
+  window.readGo = (idx) => {
     if (idx < 0 || idx >= Game.items.length) return;
     AudioManager.click();
     Game.index = idx;
     render(idx);
-  }
-
-  // expose to inline handlers
-  window.playItemAudio = () => {
-    AudioManager.click();
-    Game.items[Game.index].playAudio();
   };
-  window.go = go;
 
   function start() {
     Game.items = buildItems();
@@ -88,5 +87,7 @@ const ReadSection = (() => {
     render(0);
   }
 
-  return { start };
+  function rerender() { render(Game.index); }
+
+  return { start, rerender };
 })();

@@ -7,15 +7,17 @@
 //    • Everything else → Network First, cache fallback
 // ============================================================
 
-const CACHE_VERSION  = 'jolearn-v1';
-const FONT_CACHE     = 'jolearn-fonts-v1';
-const AUDIO_CACHE    = 'jolearn-audio-v1';
+const CACHE_VERSION  = 'jolearn-v2';
+const FONT_CACHE     = 'jolearn-fonts-v2';
+const AUDIO_CACHE    = 'jolearn-audio-v2';
 
 // ── App Shell — always precached on install ───────────────
 const SHELL_ASSETS = [
   './',
   './index.html',
   './css/style.css',
+  './js/i18n.js',
+  './js/theme.js',
   './js/data.js',
   './js/audio.js',
   './js/game.js',
