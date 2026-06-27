@@ -1,17 +1,12 @@
 // ============================================================
-//  JoLearn — Game Engine / Screen Router  (i18n + theme)
+//  JoLearn — Game Engine / Screen Router
 // ============================================================
-
 const Game = (() => {
-  let currentSubject = null;
-  let currentSection = null;
-  let currentIndex   = 0;
-  let score          = 0;
-  let sessionItems   = [];
-
+  let currentSubject = null, currentSection = null;
+  let currentIndex = 0, score = 0, sessionItems = [];
   const root = document.getElementById('app');
 
-  // ── Shared toolbar (lang + theme toggles) ────────────────
+  /* ── Shared toolbar ── */
   function toolbar(backFn) {
     const backHTML = backFn
       ? `<button class="back-btn" onclick="${backFn}">${I18n.t('back')}</button>`
@@ -20,49 +15,41 @@ const Game = (() => {
       <div class="global-bar animate-in">
         ${backHTML}
         <div class="global-bar-right">
-          <button class="icon-btn theme-btn" onclick="ThemeManager.toggle(); Game._rerender()"
+          <button class="icon-btn theme-btn" onclick="ThemeManager.toggle();Game._rerender()"
             title="Toggle theme">${ThemeManager.icon()}</button>
-          <button class="icon-btn lang-btn" onclick="I18n.toggle(); Game._rerender()"
+          <button class="icon-btn lang-btn"  onclick="I18n.toggle();Game._rerender()"
             title="Switch language">${I18n.t('langBtn')}</button>
         </div>
       </div>`;
   }
 
-  // ── Re-render current screen after lang/theme change ─────
   function _rerender() {
     if (!currentSubject && !currentSection) { showMenu(); return; }
     if (!currentSection) { selectSubject(currentSubject); return; }
-    if (currentSection === 'read')   Sections.Read.rerender();
-    if (currentSection === 'circle') Sections.Circle.rerender();
-    if (currentSection === 'match')  Sections.Match.rerender();
+    if (currentSection==='read')   Sections.Read.rerender();
+    if (currentSection==='circle') Sections.Circle.rerender();
+    if (currentSection==='match')  Sections.Match.rerender();
   }
 
-  // ── Render helper ─────────────────────────────────────────
   function render(html) {
     root.innerHTML = html;
-    root.querySelectorAll('.animate-in').forEach((el, i) => {
-      el.style.animationDelay = `${i * 55}ms`;
+    root.querySelectorAll('.animate-in').forEach((el,i) => {
+      el.style.animationDelay = `${i*55}ms`;
     });
   }
 
-  // ── Main Menu ────────────────────────────────────────────
+  /* ── Main Menu ── */
   function showMenu() {
-    currentSubject = null;
-    currentSection = null;
-    currentIndex   = 0;
-    score          = 0;
-
+    currentSubject=null; currentSection=null; currentIndex=0; score=0;
     render(`
       <div class="screen menu-screen">
         <div class="menu-bg-blobs"></div>
         ${toolbar(null)}
-
         <div class="menu-header animate-in">
           <div class="logo-emoji">🎓</div>
           <h1 class="logo-title">JoLearn</h1>
           <p class="logo-sub">${I18n.t('tagline')}</p>
         </div>
-
         <div class="subject-cards">
           <button class="subject-card english-card animate-in" onclick="Game.selectSubject('english')">
             <span class="card-emoji">🔤</span>
@@ -80,35 +67,23 @@ const Game = (() => {
             <span class="card-sublabel">${I18n.t('mathSub')}</span>
           </button>
         </div>
-
         <div class="menu-footer animate-in">${I18n.t('letsLearn')}</div>
-      </div>
-    `);
+      </div>`);
   }
 
-  // ── Subject Menu ─────────────────────────────────────────
+  /* ── Subject Menu ── */
   function selectSubject(subject) {
-    AudioManager.click();
-    currentSubject = subject;
-    currentSection = null;
-
-    const subjectEmojis = { english:'🔤', arabic:'📖', math:'🔢' };
-    const subjectLabels = {
-      english: I18n.t('english'),
-      arabic:  I18n.t('arabic'),
-      math:    I18n.t('math')
-    };
-
+    AudioManager.click(); currentSubject=subject; currentSection=null;
+    const emoji  = {english:'🔤',arabic:'📖',math:'🔢'}[subject];
+    const label  = {english:I18n.t('english'),arabic:I18n.t('arabic'),math:I18n.t('math')}[subject];
     render(`
       <div class="screen subject-screen">
         ${toolbar("Game.showMenu()")}
-
         <div class="subject-header animate-in">
-          <div class="subject-icon">${subjectEmojis[subject]}</div>
-          <h2 class="subject-title">${subjectLabels[subject]}</h2>
+          <div class="subject-icon">${emoji}</div>
+          <h2 class="subject-title">${label}</h2>
           <p class="subject-hint">${I18n.t('chooseSection')}</p>
         </div>
-
         <div class="section-cards">
           <button class="section-card animate-in" onclick="Game.startSection('read')">
             <span class="section-emoji">📚</span>
@@ -123,29 +98,22 @@ const Game = (() => {
             <span class="section-label">${I18n.t('match')}</span>
           </button>
         </div>
-      </div>
-    `);
+      </div>`);
   }
 
-  // ── Section Router ────────────────────────────────────────
+  /* ── Start Section ── */
   function startSection(section) {
-    AudioManager.click();
-    currentSection = section;
-    currentIndex   = 0;
-    score          = 0;
-
-    if (section === 'read')   Sections.Read.start();
-    if (section === 'circle') Sections.Circle.start();
-    if (section === 'match')  Sections.Match.start();
+    AudioManager.click(); currentSection=section; currentIndex=0; score=0;
+    if (section==='read')   Sections.Read.start();
+    if (section==='circle') Sections.Circle.start();
+    if (section==='match')  Sections.Match.start();
   }
 
-  // ── Completion Screen ─────────────────────────────────────
+  /* ── Complete Screen ── */
   function showComplete(totalScore, total) {
     AudioManager.complete();
-    const stars = totalScore >= total * 0.8 ? '⭐⭐⭐'
-                : totalScore >= total * 0.5 ? '⭐⭐' : '⭐';
-    const savedSection = currentSection;
-
+    const stars = totalScore>=total*.8?'⭐⭐⭐':totalScore>=total*.5?'⭐⭐':'⭐';
+    const saved = currentSection;
     render(`
       <div class="screen complete-screen">
         ${toolbar("Game.showMenu()")}
@@ -155,15 +123,10 @@ const Game = (() => {
         <div class="complete-stars animate-in">${stars}</div>
         <p class="complete-score animate-in">${I18n.t('score')}: ${totalScore} / ${total}</p>
         <div class="complete-btns animate-in">
-          <button class="btn-play-again" onclick="Game.startSection('${savedSection}')">
-            ${I18n.t('playAgain')}
-          </button>
-          <button class="btn-menu" onclick="Game.showMenu()">
-            ${I18n.t('menu')}
-          </button>
+          <button class="btn-play-again" onclick="Game.startSection('${saved}')">${I18n.t('playAgain')}</button>
+          <button class="btn-menu"       onclick="Game.showMenu()">${I18n.t('menu')}</button>
         </div>
-      </div>
-    `);
+      </div>`);
   }
 
   return {
@@ -171,10 +134,10 @@ const Game = (() => {
     get subject()  { return currentSubject; },
     get section()  { return currentSection; },
     get index()    { return currentIndex; },
-    set index(v)   { currentIndex = v; },
+    set index(v)   { currentIndex=v; },
     get score()    { return score; },
-    set score(v)   { score = v; },
+    set score(v)   { score=v; },
     get items()    { return sessionItems; },
-    set items(v)   { sessionItems = v; },
+    set items(v)   { sessionItems=v; },
   };
 })();

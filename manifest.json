@@ -1,7 +1,7 @@
 {
   "name": "JoLearn — Bilingual Kids Learning",
   "short_name": "JoLearn",
-  "description": "A toddler-friendly bilingual AR/EN educational game teaching English, Arabic and Math through play.",
+  "description": "Toddler-friendly bilingual AR/EN educational game.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -9,39 +9,20 @@
   "background_color": "#FFF9F0",
   "theme_color": "#FF6B6B",
   "lang": "en",
-  "categories": ["education", "kids", "games"],
+  "categories": ["education","kids","games"],
   "icons": [
-    { "src": "icons/icon-72x72.png",   "sizes": "72x72",   "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-96x96.png",   "sizes": "96x96",   "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-128x128.png", "sizes": "128x128", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-144x144.png", "sizes": "144x144", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-152x152.png", "sizes": "152x152", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-384x384.png", "sizes": "384x384", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {"src":"icons/icon-72x72.png",  "sizes":"72x72",  "type":"image/png","purpose":"any maskable"},
+    {"src":"icons/icon-96x96.png",  "sizes":"96x96",  "type":"image/png","purpose":"any maskable"},
+    {"src":"icons/icon-128x128.png","sizes":"128x128","type":"image/png","purpose":"any maskable"},
+    {"src":"icons/icon-144x144.png","sizes":"144x144","type":"image/png","purpose":"any maskable"},
+    {"src":"icons/icon-152x152.png","sizes":"152x152","type":"image/png","purpose":"any maskable"},
+    {"src":"icons/icon-192x192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"icons/icon-384x384.png","sizes":"384x384","type":"image/png","purpose":"any maskable"},
+    {"src":"icons/icon-512x512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
   ],
-  "screenshots": [],
   "shortcuts": [
-    {
-      "name": "English",
-      "short_name": "English",
-      "description": "Jump to English letters",
-      "url": "./index.html?subject=english",
-      "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }]
-    },
-    {
-      "name": "Arabic",
-      "short_name": "عربي",
-      "description": "Jump to Arabic letters",
-      "url": "./index.html?subject=arabic",
-      "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }]
-    },
-    {
-      "name": "Math",
-      "short_name": "Math",
-      "description": "Jump to Math numbers",
-      "url": "./index.html?subject=math",
-      "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }]
-    }
+    {"name":"English","url":"./index.html?subject=english","icons":[{"src":"icons/icon-96x96.png","sizes":"96x96"}]},
+    {"name":"Arabic", "url":"./index.html?subject=arabic", "icons":[{"src":"icons/icon-96x96.png","sizes":"96x96"}]},
+    {"name":"Math",   "url":"./index.html?subject=math",   "icons":[{"src":"icons/icon-96x96.png","sizes":"96x96"}]}
   ]
 }

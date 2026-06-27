@@ -1,299 +1,180 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="light">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 
-    <!-- ── PWA ────────────────────────────────────────────── -->
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#FF6B6B" />
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#FF6B6B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JoLearn" />
+  <link rel="apple-touch-icon" href="icons/icon-152x152.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="msapplication-TileImage" content="icons/icon-144x144.png" />
+  <meta name="msapplication-TileColor" content="#FF6B6B" />
 
-    <!-- iOS -->
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="JoLearn" />
-    <link rel="apple-touch-icon" href="icons/icon-152x152.png" />
-    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png" />
+  <title>JoLearn 🎓</title>
 
-    <!-- Android / Windows -->
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="application-name" content="JoLearn" />
-    <meta name="msapplication-TileImage" content="icons/icon-144x144.png" />
-    <meta name="msapplication-TileColor" content="#FF6B6B" />
+  <!--
+    FONT LOADING ORDER:
+    1. Cairo (Google Fonts CDN) — for Arabic
+    2. AlphaFridgeMagnets (cdnfonts CDN + local fallback via @font-face in style.css) — for EN/numbers
+    3. Segoe UI Emoji / Apple Color Emoji / Noto Color Emoji — system fonts, no load needed
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Cairo only — AlphaFridgeMagnets loaded via @font-face in style.css -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet" />
 
-    <title>JoLearn 🎓</title>
-    <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="stylesheet" href="css/style.css" />
 
+  <style>
+    /* ═══════════════════════════════════════════════
+       PWA OVERLAY ELEMENTS
+       All inline font-family declarations follow the
+       same 3-font rule:
+         EN/numbers → AlphaFridgeMagnets
+         Arabic     → Cairo
+         Emoji      → Segoe UI Emoji
+       ═══════════════════════════════════════════════ */
 
-    <!-- ── Fonts ──────────────────────────────────────────── -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Fredoka+One&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css" />
+    /* Offline banner — uses locale font */
+    #offline-banner {
+      display:none; position:fixed; top:0; left:0; right:0; z-index:10000;
+      background:var(--accent,#FF6B6B); color:#fff;
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive; /* EN label */
+      font-size:.95rem; text-align:center; padding:10px 16px;
+      box-shadow:0 2px 12px rgba(0,0,0,.25);
+    }
+    [dir="rtl"] #offline-banner { font-family:'Cairo',sans-serif; }
+    #offline-banner.show { display:block; animation:slideDown .35s ease; }
 
-    <style>
-        /* ── PWA overlay elements ──────────────────────────── */
+    /* Update toast */
+    #update-toast {
+      position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+      z-index:10000; background:#1E1E32; color:#F0F0FF;
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive; /* EN UI */
+      font-size:.92rem; padding:12px 18px; border-radius:50px;
+      box-shadow:0 6px 20px rgba(0,0,0,.35);
+      display:none; align-items:center; gap:10px; white-space:nowrap;
+    }
+    [dir="rtl"] #update-toast { font-family:'Cairo',sans-serif; }
+    #update-toast.show { display:flex; animation:toastPop .4s cubic-bezier(.175,.885,.32,1.275); }
+    #update-toast button {
+      background:#FF6B6B; border:none; border-radius:50px; color:#fff;
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive;
+      font-size:.88rem; padding:5px 14px; cursor:pointer;
+    }
+    [dir="rtl"] #update-toast button { font-family:'Cairo',sans-serif; }
 
-        #offline-banner {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 10000;
-            background: var(--accent);
-            color: #fff;
-            font-family: 'Fredoka One',cursive;
-            font-size: .95rem;
-            text-align: center;
-            padding: 10px 16px;
-            box-shadow: 0 2px 12px rgba(0,0,0,.25);
-        }
+    /* Install bottom sheet */
+    #install-banner {
+      display:none; position:fixed; bottom:0; left:0; right:0; z-index:9999;
+      background:#fff; border-radius:24px 24px 0 0;
+      box-shadow:0 -6px 32px rgba(0,0,0,.2);
+      padding:20px 22px 36px;
+      border-top:2px solid #eee;
+    }
+    [data-theme="dark"] #install-banner { background:#1E1E32; border-top-color:#333355; }
+    #install-banner.show { display:block; animation:slideUp .4s cubic-bezier(.175,.885,.32,1.275); }
 
-            #offline-banner.show {
-                display: block;
-                animation: slideDown .35s ease;
-            }
+    .ib-row { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+    .ib-row img { width:52px; height:52px; border-radius:14px; }
+    .ib-text h3 {
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive; /* "Install JoLearn" */
+      font-size:1.15rem; color:#2C2C2C; margin:0;
+    }
+    [data-theme="dark"] .ib-text h3 { color:#F0F0FF; }
+    [dir="rtl"] .ib-text h3 { font-family:'Cairo',sans-serif; }
+    .ib-text p {
+      font-family:'Cairo',sans-serif; /* description always in Cairo for readability */
+      font-size:.82rem; color:#999; margin:4px 0 0;
+    }
+    .ib-btns { display:flex; gap:10px; }
+    .ib-btns button {
+      flex:1; padding:12px; border-radius:50px; border:none;
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive;
+      font-size:1rem; cursor:pointer;
+    }
+    [dir="rtl"] .ib-btns button { font-family:'Cairo',sans-serif; }
+    #btn-install-yes { background:linear-gradient(135deg,#FF6B6B,#FFD93D); color:#fff; }
+    #btn-install-no  { background:#f0f0f0; color:#888; border:2px solid #ddd; }
+    [data-theme="dark"] #btn-install-no { background:#252540; color:#888; border-color:#444466; }
 
-        #update-toast {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10000;
-            background: #1E1E32;
-            color: #F0F0FF;
-            font-family: 'Fredoka One',cursive;
-            font-size: .92rem;
-            padding: 12px 18px;
-            border-radius: 50px;
-            box-shadow: 0 6px 20px rgba(0,0,0,.35);
-            display: none;
-            align-items: center;
-            gap: 10px;
-            white-space: nowrap;
-        }
+    /* iOS hint */
+    #ios-install {
+      display:none; position:fixed; bottom:20px; left:16px; right:16px; z-index:9999;
+      background:#1E1E32; color:#F0F0FF; border-radius:18px;
+      padding:16px 18px;
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive; /* EN instructions */
+      font-size:.92rem; line-height:1.7;
+      box-shadow:0 6px 28px rgba(0,0,0,.4);
+    }
+    [dir="rtl"] #ios-install { font-family:'Cairo',sans-serif; }
+    #ios-install.show { display:block; animation:toastPop .4s ease; }
+    #ios-install-close {
+      float:right; background:none; border:none;
+      font-family:'Segoe UI Emoji','Apple Color Emoji',sans-serif; /* ✕ glyph */
+      color:#aaa; font-size:1.3rem; cursor:pointer; line-height:1;
+    }
 
-            #update-toast.show {
-                display: flex;
-                animation: toastPop .4s cubic-bezier(.175,.885,.32,1.275);
-            }
+    /* Splash screen */
+    #splash {
+      position:fixed; inset:0; z-index:20000;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+      background:linear-gradient(160deg,#FFF6E0,#E8F5FF,#F3E8FF);
+      transition:opacity .4s ease;
+    }
+    [data-theme="dark"] #splash { background:linear-gradient(160deg,#0F0F1A,#1A1A2E,#16102A); }
+    #splash.hide { opacity:0; pointer-events:none; }
 
-            #update-toast button {
-                background: var(--accent);
-                border: none;
-                border-radius: 50px;
-                color: #fff;
-                font-family: 'Fredoka One',cursive;
-                font-size: .88rem;
-                padding: 5px 14px;
-                cursor: pointer;
-            }
+    .splash-logo {
+      font-size:5rem; line-height:1;
+      font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+      /* ↑ 🎓 = emoji font */
+      animation:bounce 1.2s infinite ease-in-out;
+    }
+    .splash-title {
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive;
+      /* ↑ "JoLearn" = AlphaFridgeMagnets */
+      font-size:2.8rem;
+      background:linear-gradient(135deg,#FF6B6B,#FFD93D,#6BCB77,#A29BFE);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .splash-sub {
+      font-family:'AlphaFridgeMagnets','Comic Sans MS',cursive;
+      /* ↑ "Loading…" = AlphaFridgeMagnets */
+      color:#aaa; font-size:1rem;
+    }
+    [dir="rtl"] .splash-sub { font-family:'Cairo',sans-serif; }
 
-        #install-banner {
-            display: none;
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            z-index: 9999;
-            background: var(--surface);
-            border-radius: 24px 24px 0 0;
-            box-shadow: 0 -6px 32px rgba(0,0,0,.2);
-            padding: 20px 22px 36px;
-            font-family: 'Fredoka One',cursive;
-            border-top: 2px solid var(--border);
-        }
-
-            #install-banner.show {
-                display: block;
-                animation: slideUp .4s cubic-bezier(.175,.885,.32,1.275);
-            }
-
-        .ib-row {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 14px;
-        }
-
-            .ib-row img {
-                width: 52px;
-                height: 52px;
-                border-radius: 14px;
-            }
-
-        .ib-text h3 {
-            font-size: 1.15rem;
-            color: var(--text);
-            margin: 0;
-        }
-
-        .ib-text p {
-            font-size: .82rem;
-            color: var(--muted);
-            font-family: sans-serif;
-            margin: 4px 0 0;
-        }
-
-        .ib-btns {
-            display: flex;
-            gap: 10px;
-        }
-
-            .ib-btns button {
-                flex: 1;
-                padding: 12px;
-                border-radius: 50px;
-                border: none;
-                font-family: 'Fredoka One',cursive;
-                font-size: 1rem;
-                cursor: pointer;
-            }
-
-        #btn-install-yes {
-            background: linear-gradient(135deg,#FF6B6B,#FFD93D);
-            color: #fff;
-        }
-
-        #btn-install-no {
-            background: var(--surface2);
-            color: var(--muted);
-            border: 2px solid var(--border);
-        }
-
-        #ios-install {
-            display: none;
-            position: fixed;
-            bottom: 20px;
-            left: 16px;
-            right: 16px;
-            z-index: 9999;
-            background: #1E1E32;
-            color: #F0F0FF;
-            border-radius: 18px;
-            padding: 16px 18px;
-            font-family: 'Fredoka One',cursive;
-            font-size: .92rem;
-            line-height: 1.6;
-            box-shadow: 0 6px 28px rgba(0,0,0,.4);
-        }
-
-            #ios-install.show {
-                display: block;
-                animation: toastPop .4s ease;
-            }
-
-        #ios-install-close {
-            float: right;
-            background: none;
-            border: none;
-            color: #888;
-            font-size: 1.3rem;
-            cursor: pointer;
-            line-height: 1;
-        }
-
-        @keyframes slideDown {
-            from {
-                transform: translateY(-100%);
-                opacity: 0;
-            }
-
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
-        }
-
-        @keyframes slideUp {
-            from {
-                transform: translateY(100%);
-                opacity: 0;
-            }
-
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
-        }
-
-        @keyframes toastPop {
-            from {
-                opacity: 0;
-                transform: translateX(-50%) scale(.82);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateX(-50%) scale(1);
-            }
-        }
-
-        /* Splash screen */
-        #splash {
-            position: fixed;
-            inset: 0;
-            z-index: 20000;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
-            background: linear-gradient(160deg,#FFF6E0,#E8F5FF,#F3E8FF);
-            transition: opacity .4s ease;
-        }
-
-        [data-theme="dark"] #splash {
-            background: linear-gradient(160deg,#0F0F1A,#1A1A2E,#16102A);
-        }
-
-        #splash.hide {
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .splash-logo {
-            font-size: 5rem;
-            font-family: 'Segoe UI Emoji','Apple Color Emoji',sans-serif;
-            animation: bounce 1.2s infinite ease-in-out;
-        }
-
-        .splash-title {
-            font-family: 'Fredoka One',cursive;
-            font-size: 2.8rem;
-            background: linear-gradient(135deg,#FF6B6B,#FFD93D,#6BCB77,#A29BFE);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .splash-sub {
-            font-family: 'Fredoka One',cursive;
-            color: #aaa;
-            font-size: 1rem;
-        }
-    </style>
+    @keyframes slideDown { from{transform:translateY(-100%);opacity:0;} to{transform:translateY(0);opacity:1;} }
+    @keyframes slideUp   { from{transform:translateY(100%);opacity:0;} to{transform:translateY(0);opacity:1;} }
+    @keyframes toastPop  { from{opacity:0;transform:translateX(-50%) scale(.82);} to{opacity:1;transform:translateX(-50%) scale(1);} }
+  </style>
 </head>
 
 <body>
-  <!-- ── Splash ──────────────────────────────────────────── -->
+  <!-- Splash -->
   <div id="splash">
     <div class="splash-logo">🎓</div>
     <div class="splash-title">JoLearn</div>
     <div class="splash-sub" id="splash-sub">Loading…</div>
   </div>
 
-  <!-- ── Offline banner ─────────────────────────────────── -->
+  <!-- Offline banner -->
   <div id="offline-banner"></div>
 
-  <!-- ── Update toast ───────────────────────────────────── -->
+  <!-- Update toast -->
   <div id="update-toast">
     <span id="update-text"></span>
     <button id="update-btn" onclick="PWA.applyUpdate()"></button>
   </div>
 
-  <!-- ── Install bottom sheet ───────────────────────────── -->
+  <!-- Install bottom sheet -->
   <div id="install-banner">
     <div class="ib-row">
       <img src="icons/icon-192x192.png" alt="JoLearn" />
@@ -308,20 +189,18 @@
     </div>
   </div>
 
-  <!-- ── iOS hint ────────────────────────────────────────── -->
+  <!-- iOS hint -->
   <div id="ios-install">
     <button id="ios-install-close" onclick="PWA.dismissIos()">✕</button>
     <span id="ios-hint-text"></span>
   </div>
 
-  <!-- ── App root ────────────────────────────────────────── -->
+  <!-- App root -->
   <div id="app"></div>
 
-  <!-- ── Scripts: i18n + theme FIRST ────────────────────── -->
+  <!-- Scripts: i18n + theme BEFORE everything else -->
   <script src="js/i18n.js"></script>
   <script src="js/theme.js"></script>
-
-  <!-- ── Game scripts ────────────────────────────────────── -->
   <script src="js/data.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/game.js"></script>
@@ -330,159 +209,109 @@
   <script src="js/section-match.js"></script>
   <script src="js/sections.js"></script>
 
-  <!-- ── PWA controller ─────────────────────────────────── -->
   <script>
-  // ── Populate i18n strings in static PWA banners ────────
+  /* ── Populate i18n text in static PWA elements ── */
   function updatePWAStrings() {
-    const t = k => I18n.t(k);
-    document.getElementById('update-text').textContent = t('updateReady');
-    document.getElementById('update-btn').textContent  = t('reload');
-    document.getElementById('ib-title').textContent    = t('installTitle');
-    document.getElementById('ib-desc').textContent     = t('installDesc');
-    document.getElementById('btn-install-yes').textContent = t('installYes');
-    document.getElementById('btn-install-no').textContent  = t('installNo');
-    document.getElementById('ios-hint-text').innerHTML  = t('iosHint');
-    document.getElementById('splash-sub').textContent   = t('loading');
+    document.getElementById('update-text').textContent       = I18n.t('updateReady');
+    document.getElementById('update-btn').textContent        = I18n.t('reload');
+    document.getElementById('ib-title').textContent          = I18n.t('installTitle');
+    document.getElementById('ib-desc').textContent           = I18n.t('installDesc');
+    document.getElementById('btn-install-yes').textContent   = I18n.t('installYes');
+    document.getElementById('btn-install-no').textContent    = I18n.t('installNo');
+    document.getElementById('ios-hint-text').innerHTML       = I18n.t('iosHint');
+    document.getElementById('splash-sub').textContent        = I18n.t('loading');
   }
 
+  /* ── PWA controller ── */
   const PWA = (() => {
-    let deferredPrompt   = null;
-    let updateWorker     = null;
-    let installDismissed = false;
+    let deferredPrompt=null, updateWorker=null, installDismissed=false;
 
     function registerSW() {
       if (!('serviceWorker' in navigator)) return;
-      navigator.serviceWorker.register('./sw.js', { scope:'./' })
+      navigator.serviceWorker.register('./sw.js',{scope:'./'})
         .then(reg => {
           if (reg.waiting) showUpdateToast(reg.waiting);
-          reg.addEventListener('updatefound', () => {
-            const nw = reg.installing;
-            nw.addEventListener('statechange', () => {
-              if (nw.state === 'installed' && navigator.serviceWorker.controller)
-                showUpdateToast(nw);
+          reg.addEventListener('updatefound',()=>{
+            const nw=reg.installing;
+            nw.addEventListener('statechange',()=>{
+              if (nw.state==='installed'&&navigator.serviceWorker.controller) showUpdateToast(nw);
             });
           });
-          setInterval(() => reg.update(), 60_000);
-        })
-        .catch(e => console.warn('[PWA] SW error:', e));
-
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (updateWorker) window.location.reload();
-      });
+          setInterval(()=>reg.update(), 60_000);
+        }).catch(e=>console.warn('[PWA]',e));
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(updateWorker) location.reload(); });
     }
 
     function watchNetwork() {
-      const banner = document.getElementById('offline-banner');
-      const setOffline = () => {
-        banner.textContent = I18n.t('offline');
-        banner.classList.add('show');
-      };
-      const setOnline = () => {
-        banner.textContent = I18n.t('backOnline');
-        setTimeout(() => banner.classList.remove('show'), 2500);
-      };
-      if (!navigator.onLine) setOffline();
-      window.addEventListener('offline', setOffline);
-      window.addEventListener('online',  setOnline);
+      const b=document.getElementById('offline-banner');
+      const off=()=>{ b.textContent=I18n.t('offline'); b.classList.add('show'); };
+      const on =()=>{ b.textContent=I18n.t('backOnline'); setTimeout(()=>b.classList.remove('show'),2500); };
+      if (!navigator.onLine) off();
+      window.addEventListener('offline',off);
+      window.addEventListener('online',on);
     }
 
     function watchInstallPrompt() {
-      window.addEventListener('beforeinstallprompt', e => {
-        e.preventDefault();
-        deferredPrompt = e;
-        if (!installDismissed && !isStandalone())
-          setTimeout(() => document.getElementById('install-banner').classList.add('show'), 5000);
+      window.addEventListener('beforeinstallprompt',e=>{
+        e.preventDefault(); deferredPrompt=e;
+        if (!installDismissed&&!isStandalone())
+          setTimeout(()=>document.getElementById('install-banner').classList.add('show'),5000);
       });
-      window.addEventListener('appinstalled', () => {
-        document.getElementById('install-banner').classList.remove('show');
-        deferredPrompt = null;
+      window.addEventListener('appinstalled',()=>{
+        document.getElementById('install-banner').classList.remove('show'); deferredPrompt=null;
       });
     }
 
     function maybeShowIosHint() {
-      const isIos    = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-      if (isIos && isSafari && !isStandalone() && !sessionStorage.getItem('jolearn-ios')) {
-        setTimeout(() => document.getElementById('ios-install').classList.add('show'), 6000);
-        sessionStorage.setItem('jolearn-ios', '1');
+      const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
+      const isSafari=/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      if (isIos&&isSafari&&!isStandalone()&&!sessionStorage.getItem('jolearn-ios')) {
+        setTimeout(()=>document.getElementById('ios-install').classList.add('show'),6000);
+        sessionStorage.setItem('jolearn-ios','1');
       }
     }
 
     function isStandalone() {
-      return window.matchMedia('(display-mode: standalone)').matches
-          || window.navigator.standalone === true;
+      return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
     }
-
-    function showUpdateToast(worker) {
-      updateWorker = worker;
-      document.getElementById('update-toast').classList.add('show');
-    }
+    function showUpdateToast(w) { updateWorker=w; document.getElementById('update-toast').classList.add('show'); }
 
     async function installApp() {
       if (!deferredPrompt) return;
       document.getElementById('install-banner').classList.remove('show');
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
+      deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null;
     }
-
-    function dismissInstall() {
-      installDismissed = true;
-      document.getElementById('install-banner').classList.remove('show');
-    }
-
-    function dismissIos() {
-      document.getElementById('ios-install').classList.remove('show');
-    }
-
-    function applyUpdate() {
-      document.getElementById('update-toast').classList.remove('show');
-      if (updateWorker) updateWorker.postMessage({ type:'SKIP_WAITING' });
-    }
+    function dismissInstall() { installDismissed=true; document.getElementById('install-banner').classList.remove('show'); }
+    function dismissIos()     { document.getElementById('ios-install').classList.remove('show'); }
+    function applyUpdate()    { document.getElementById('update-toast').classList.remove('show'); if(updateWorker) updateWorker.postMessage({type:'SKIP_WAITING'}); }
 
     function handleDeepLink() {
-      const subject = new URLSearchParams(window.location.search).get('subject');
-      if (subject && ['english','arabic','math'].includes(subject)) {
-        const poll = setInterval(() => {
-          if (typeof Game !== 'undefined') { clearInterval(poll); Game.selectSubject(subject); }
-        }, 50);
+      const s=new URLSearchParams(location.search).get('subject');
+      if (s&&['english','arabic','math'].includes(s)) {
+        const p=setInterval(()=>{ if(typeof Game!=='undefined'){clearInterval(p);Game.selectSubject(s);} },50);
       }
     }
-
-    function init() {
-      registerSW();
-      watchNetwork();
-      watchInstallPrompt();
-      maybeShowIosHint();
-    }
-
+    function init() { registerSW(); watchNetwork(); watchInstallPrompt(); maybeShowIosHint(); }
     return { init, installApp, dismissInstall, dismissIos, applyUpdate, handleDeepLink };
   })();
 
-  // ── Boot ──────────────────────────────────────────────
+  /* ── Boot ── */
   window.addEventListener('DOMContentLoaded', () => {
     updatePWAStrings();
     PWA.init();
-
     setTimeout(() => {
-      // Hide splash
-      const splash = document.getElementById('splash');
+      const splash=document.getElementById('splash');
       splash.classList.add('hide');
-      setTimeout(() => splash.remove(), 450);
-
+      setTimeout(()=>splash.remove(), 450);
       Game.showMenu();
       PWA.handleDeepLink();
     }, 900);
   });
 
-  // ── Touch guards ──────────────────────────────────────
-  let lastTap = 0;
-  document.addEventListener('touchend', e => {
-    const now = Date.now();
-    if (now - lastTap < 300) e.preventDefault();
-    lastTap = now;
-  }, { passive:false });
-  document.addEventListener('contextmenu', e => e.preventDefault());
+  /* ── Touch guards ── */
+  let lastTap=0;
+  document.addEventListener('touchend',e=>{ const n=Date.now(); if(n-lastTap<300)e.preventDefault(); lastTap=n; },{passive:false});
+  document.addEventListener('contextmenu',e=>e.preventDefault());
   </script>
 </body>
 </html>
